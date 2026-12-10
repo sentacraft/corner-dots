@@ -1,0 +1,120 @@
+# corner-dots
+
+A small loading indicator drawn with SVG ellipses. It has six states, so the motion can show what a program is doing. It is written in TypeScript and has no runtime dependencies.
+
+An independent, zero-dependency SVG reimplementation using analytical parametric equations, inspired by the loading indicator choreography in Claude Desktop. Not affiliated with or endorsed by Anthropic; Claude is a trademark of Anthropic, PBC.
+
+Live demo: https://sentacraft.github.io/corner-dots/
+
+## States
+
+| State     | Dots | Period  | Seams (loop phase)   | Motion |
+| --------- | ---- | ------- | -------------------- | ------ |
+| `default` | 3    | 1.333 s | 0, 0.5               | Horizontal depth breath |
+| `search`  | 3    | 0.667 s | 0, 0.5               | Horizontal carousel |
+| `write`   | 3    | 2.000 s | 0, 0.333, 0.667      | Sequential hops with squash and stretch |
+| `read`    | 3    | 2.000 s | 0, 0.5               | Swings along three star axes |
+| `code`    | 4    | 2.500 s | 0, 0.25, 0.5, 0.75   | Diagonal corner swaps on a square |
+| `think`   | 3    | 3.667 s | 0, 0.5               | Orbits on two tilted rings |
+
+`"idle"` is accepted as an alias for `default`. Any other name throws a `RangeError`.
+
+## How the motion works
+
+**Loops.** Each state is a short parametric function from loop position to the position and radius of each dot, in a 48×48 viewBox. It can be evaluated at any point in time, so the animation follows the display refresh rate.
+
+**Transitions.** A seam is a loop phase where leaving the state looks clean. A requested change runs through these steps:
+
+```
+seam → out → hub → in → loop
+```
+
+1. The current loop keeps playing until it reaches its next seam.
+2. `out` (0.18 s) collapses the dots into a single center dot, the hub.
+3. At the hub the state switches.
+4. `in` (0.22 s) expands the dots into phase 0 of the new state.
+5. The new loop starts.
+
+A change requested during `out` or `in` replaces the queued state without interrupting the transition. With `transitionMode: "cut"`, the state switches directly at the seam.
+
+## Usage
+
+Build the module, then import it:
+
+```sh
+npm install
+npm run build
+```
+
+```js
+import { CornerDots } from "./dist/corner-dots.js";
+
+const dots = new CornerDots(document.querySelector("#status"), {
+  state: "default",
+  size: 24,
+});
+
+dots.setState("search");       // starts at the next seam
+dots.setState("write", true);  // starts from the current pose
+dots.destroy();
+```
+
+The dots use `currentColor` by default, so they follow the CSS `color` of the container.
+
+## API
+
+| Export | Description |
+| ------ | ----------- |
+| `new CornerDots(container, options?)` | Appends an SVG to `container` (any `Element`) and starts animating. |
+| `evaluateState(state, u)` | Dot samples (`cx`, `cy`, `rx`, `ry`, `opacity`) at loop position `u`. One unit is one loop. |
+| `evaluateHubTransition(state, direction, progress, seamPhase?)` | Dot samples for the `"out"` or `"in"` half of a transition, with `progress` from 0 to 1. |
+| `sampleOrbits(state, samples?)` | Closed path of each dot as `[x, y]` points. |
+| `STATE_CONFIGS` | `period`, `seams`, and `dots` for each state. |
+| `HUB` | The shared center pose at (24, 24). |
+| `normalizeState(state)` | Maps `"idle"` to `"default"`. Throws a `RangeError` for unknown names. |
+
+### Types
+
+| Type | Description |
+| ---- | ----------- |
+| `DotState` | `"default"`, `"search"`, `"write"`, `"read"`, `"code"`, or `"think"`. |
+| `DotStateInput` | `DotState` or `"idle"`. |
+| `DotSample` | `{ cx, cy, rx, ry, opacity }` for one dot. |
+| `StateConfig` | `{ period, seams, dots }` for one state. |
+| `TransitionPhase` | `"in"`, `"loop"`, or `"out"`. |
+| `TransitionMode` | `"hub"` or `"cut"`. |
+| `CornerDotsOptions` | The constructor options below. |
+
+### Options
+
+| Option | Default | Description |
+| ------ | ------- | ----------- |
+| `state` | `"default"` | Initial state. |
+| `size` | `48` | Width and height in pixels. |
+| `color` | `"currentColor"` | Dot fill. |
+| `speed` | `1` | Multiplier for loops and transitions. Minimum 0.05. |
+| `transitionMode` | `"hub"` | `"hub"` or `"cut"`. |
+| `outDuration` | `0.18` | Seconds, at speed 1. |
+| `inDuration` | `0.22` | Seconds, at speed 1. |
+| `respectReducedMotion` | `true` | Under `prefers-reduced-motion`, show a static pose and apply state changes directly. Follows changes to the preference. |
+| `onStateChange` | | Called with the new state when it takes effect. |
+| `onPhaseChange` | | Called with `"out"`, `"in"`, or `"loop"` during hub transitions. |
+
+### Properties and methods
+
+`svg` is the mounted `SVGSVGElement`. It has `role="img"` and an `aria-label` naming the current state.
+
+`setState(state, immediate?)`, `getState()`, `getQueuedState()`, `getPhase()`, `getTransitionPhase()`, `setTransitionMode(mode)`, `setSpeed(speed)`, `setSize(px)`, `setColor(color)`, `start()`, `stop()`, `step(dt)`, `destroy()`.
+
+`step(dt)` advances time by `dt` seconds and renders. Call it after `stop()` to drive the animation from your own clock or from tests. `start()` does nothing after `destroy()`.
+
+## Development
+
+```sh
+npm run build   # writes dist/ and docs/corner-dots.js
+npm test        # builds, then tests the output
+```
+
+## License
+
+[MIT License](LICENSE)

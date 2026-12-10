@@ -1,0 +1,38 @@
+{
+  "name": "corner-dots",
+  "version": "0.1.0",
+  "description": "Zero-dependency, pure-SVG, continuous-time semantic loading indicator with seam-aware hub transitions",
+  "author": "SentaCraft",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "main": "./dist/corner-dots.js",
+  "types": "./dist/corner-dots.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/corner-dots.d.ts",
+      "import": "./dist/corner-dots.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sentacraft/corner-dots.git"
+  },
+  "homepage": "https://sentacraft.github.io/corner-dots/",
+  "scripts": {
+    "build": "esbuild src/corner-dots.ts --format=esm --target=es2022 --minify --outfile=dist/corner-dots.js && tsc -p tsconfig.json && cp dist/corner-dots.js docs/corner-dots.js",
+    "pretest": "npm run build",
+    "test": "node --test tests/*.test.mjs",
+    "prepublishOnly": "npm run build && npm test"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.0"
+  }
+}

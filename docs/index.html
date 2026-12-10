@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>corner-dots</title>
+<meta name="description" content="A zero-dependency SVG loading indicator with six semantic states and seam-aware transitions.">
+<meta property="og:title" content="corner-dots">
+<meta property="og:description" content="A zero-dependency SVG loading indicator with six semantic states and seam-aware transitions.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sentacraft.github.io/corner-dots/">
+<link rel="icon" href="data:,">
+<script>
+  document.documentElement.dataset.theme =
+    matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<style>
+  :root {
+    --bg: #FAF9F5;
+    --card: #FFFFFF;
+    --ink: #1A1917;
+    --muted: #716E66;
+    --line: #E8E5DC;
+    /* UI accent, darker than the terracotta swatch to reach 4.5:1 in light mode */
+    --accent: #B54D2B;
+    --on-accent: #FFFFFF;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --bg: #141311;
+    --card: #1F1E1B;
+    --ink: #FAF9F5;
+    --muted: #A29E94;
+    --line: #35332E;
+    --accent: #D97757;
+    --on-accent: #141311;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  h1 { margin: 0; font: 400 30px/1.2 ui-serif, "Iowan Old Style", Georgia, serif; letter-spacing: -0.01em; }
+  nav { display: flex; align-items: center; gap: 16px; }
+  a { color: var(--muted); text-decoration: none; }
+  a:hover { color: var(--ink); }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    background: transparent;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 6px 12px;
+  }
+  button:hover { border-color: var(--muted); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+
+  .hero { padding: 24px; display: grid; gap: 20px; }
+  .stage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 24px; }
+  .preview { width: 200px; height: 200px; display: grid; place-items: center; }
+  .chat { width: 220px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--bg); }
+  .chat i { display: block; height: 7px; border-radius: 4px; background: var(--line); margin-bottom: 9px; }
+  .chat i:nth-child(2) { width: 82%; }
+  .chat i:nth-child(3) { width: 56%; }
+  .status { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--muted); font-size: 13px; }
+
+  .size { display: flex; align-items: center; gap: 12px; color: var(--muted); }
+  .size input { flex: 1; accent-color: var(--accent); }
+  .size output { width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .states { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .states button { border-width: 1.5px; padding: 8px 4px; }
+  .states button.active { background: var(--ink); border-color: var(--ink); color: var(--card); }
+  .states button.queued { border: 1.5px dashed var(--accent); color: var(--accent); }
+
+  .motion { display: flex; align-items: center; gap: 20px; }
+  .pills { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
+  .pills span { width: 48px; text-align: center; border-radius: 999px; color: var(--muted); font-size: 12px; line-height: 22px; }
+  .pills span.on { background: var(--accent); color: var(--on-accent); }
+  .timeline { position: relative; flex: 1; height: 24px; margin-right: 6px; }
+  .track { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--line); }
+  .seam, .head { position: absolute; top: 50%; }
+  .seam {
+    width: 9px;
+    height: 9px;
+    background: var(--card);
+    border: 1.5px solid var(--muted);
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .seam.target { background: var(--accent); border-color: var(--accent); }
+  .head { width: 2px; height: 18px; background: var(--ink); transform: translate(-50%, -50%); }
+
+  .controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 20px; }
+  .segment { display: flex; gap: 4px; }
+  .segment button[aria-pressed="true"] { border-color: var(--ink); }
+  .swatch { width: 32px; height: 32px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
+  .swatch::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--swatch); }
+  #pause { width: 72px; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+  .grid button { display: grid; justify-items: center; gap: 12px; padding: 24px 8px 14px; border-radius: 16px; }
+  .grid button.active { border-color: var(--ink); }
+  .grid button.queued { border: 1px dashed var(--accent); }
+
+  @media (max-width: 560px) {
+    .states { grid-template-columns: repeat(3, 1fr); }
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .motion { flex-direction: column; align-items: stretch; gap: 8px; }
+    .pills { align-self: center; }
+    .timeline { flex: none; margin: 0 6px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>corner-dots</h1>
+    <nav>
+      <a href="https://github.com/sentacraft/corner-dots">GitHub</a>
+      <button type="button" id="theme"></button>
+    </nav>
+  </header>
+
+  <section class="hero card" id="hero">
+    <div class="stage">
+      <div class="preview" id="large"></div>
+      <div class="chat">
+        <i></i><i></i><i></i>
+        <div class="status"><span id="corner"></span><span>Working…</span></div>
+      </div>
+    </div>
+
+    <label class="size">
+      Size
+      <input type="range" id="size" min="20" max="180" value="156">
+      <output id="size-value">156 px</output>
+    </label>
+
+    <div class="states" id="states" role="group" aria-label="State"></div>
+
+    <div class="motion">
+      <div class="pills" id="pills">
+        <span data-phase="in">in</span><span data-phase="loop">loop</span><span data-phase="out">out</span>
+      </div>
+      <div class="timeline" id="timeline" aria-hidden="true">
+        <div class="track"></div>
+        <div id="seams"></div>
+        <div class="head" id="head"></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="segment" id="speed" role="group" aria-label="Playback speed">
+        <button type="button" data-value="1" aria-pressed="true">1×</button>
+        <button type="button" data-value="0.35" aria-pressed="false">0.35×</button>
+        <button type="button" data-value="0.15" aria-pressed="false">0.15×</button>
+      </div>
+      <div class="segment" id="mode" role="group" aria-label="Transition">
+        <button type="button" data-value="hub" aria-pressed="true">Hub in/out</button>
+        <button type="button" data-value="cut" aria-pressed="false">Hard cut</button>
+      </div>
+      <div class="segment" id="color" role="group" aria-label="Color">
+        <button type="button" class="swatch" data-value="terracotta" aria-label="Terracotta" title="Terracotta" aria-pressed="true"></button>
+        <button type="button" class="swatch" data-value="ink" aria-label="Ink" title="Ink" aria-pressed="false"></button>
+        <button type="button" class="swatch" data-value="slate" aria-label="Slate" title="Slate" aria-pressed="false"></button>
+      </div>
+      <button type="button" id="pause"></button>
+    </div>
+  </section>
+
+  <section class="grid" id="grid" aria-label="All states"></section>
+</main>
+
+<script type="module">
+  import { CornerDots, STATE_CONFIGS } from "./corner-dots.js";
+
+  const STATES = ["default", "search", "write", "read", "code", "think"];
+  // Ink and Slate are lightened in dark mode to stay legible
+  const COLORS = {
+    terracotta: { light: "#D97757", dark: "#D97757" },
+    ink: { light: "#1A1917", dark: "#FAF9F5" },
+    slate: { light: "#4A6572", dark: "#8FAAB8" },
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const instances = [];
+  let colorName = "terracotta";
+  let transitionMode = "hub";
+  let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // The page drives every instance from one clock through step()
+  function mount(container, options) {
+    const dots = new CornerDots(container, { respectReducedMotion: false, ...options });
+    dots.stop();
+    dots.svg.removeAttribute("role");
+    dots.svg.setAttribute("aria-hidden", "true");
+    instances.push(dots);
+    return dots;
+  }
+
+  const hero = mount($("large"), { size: 156 });
+  const corner = mount($("corner"), { size: 24 });
+
+  // While paused no seam is ever reached, so cut straight to the requested state
+  function showNow(dots, state) {
+    dots.setTransitionMode("cut");
+    dots.setState(state, true);
+    // A hub transition frozen by the pause has to finish first
+    while (dots.getTransitionPhase() !== "loop" || dots.getState() !== state) dots.step(0.05);
+    dots.setTransitionMode(transitionMode);
+  }
+
+  function select(state) {
+    for (const dots of [hero, corner]) {
+      if (paused) showNow(dots, state);
+      else dots.setState(state);
+    }
+  }
+
+  const stateButtons = STATES.map((state) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = state;
+    button.addEventListener("click", () => select(state));
+    $("states").append(button);
+    return button;
+  });
+
+  const cards = STATES.map((state) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "card";
+    const stage = document.createElement("span");
+    const name = document.createElement("span");
+    name.textContent = state;
+    card.append(stage, name);
+    card.addEventListener("click", () => {
+      select(state);
+      $("hero").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+    $("grid").append(card);
+    mount(stage, { state, size: 72 });
+    return card;
+  });
+
+  function bindSegment(id, apply) {
+    const buttons = [...$(id).querySelectorAll("button")];
+    for (const button of buttons) {
+      button.addEventListener("click", () => {
+        for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
+        apply(button.dataset.value);
+      });
+    }
+  }
+
+  function applyColor() {
+    const theme = root.dataset.theme;
+    for (const dots of instances) dots.setColor(COLORS[colorName][theme]);
+    for (const swatch of $("color").querySelectorAll("button")) {
+      swatch.style.setProperty("--swatch", COLORS[swatch.dataset.value][theme]);
+    }
+    $("theme").textContent = theme === "dark" ? "Light" : "Dark";
+  }
+
+  bindSegment("speed", (value) => instances.forEach((dots) => dots.setSpeed(Number(value))));
+  bindSegment("mode", (value) => {
+    transitionMode = value;
+    hero.setTransitionMode(value);
+    corner.setTransitionMode(value);
+  });
+  bindSegment("color", (value) => {
+    colorName = value;
+    applyColor();
+  });
+
+  $("theme").addEventListener("click", () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    applyColor();
+  });
+
+  $("size").addEventListener("input", (event) => {
+    hero.setSize(Number(event.target.value));
+    $("size-value").textContent = `${event.target.value} px`;
+  });
+  // Browsers may restore the slider position on reload
+  $("size").dispatchEvent(new Event("input"));
+
+  function syncPauseLabel() {
+    $("pause").textContent = paused ? "Play" : "Pause";
+  }
+  $("pause").addEventListener("click", () => {
+    paused = !paused;
+    syncPauseLabel();
+  });
+
+  let seamState = null;
+  let seamEls = [];
+  // Last values written to the DOM, so unchanged frames write nothing
+  let shownKey = null;
+  let shownPhase = null;
+
+  function sync() {
+    const state = hero.getState();
+    const queued = hero.getQueuedState();
+    const transition = hero.getTransitionPhase();
+    const phase = hero.getPhase();
+    const { seams } = STATE_CONFIGS[state];
+
+    if (state !== seamState) {
+      seamState = state;
+      seamEls = seams.map((seam) => {
+        const el = document.createElement("div");
+        el.className = "seam";
+        el.style.left = `${seam * 100}%`;
+        return el;
+      });
+      $("seams").replaceChildren(...seamEls);
+    }
+
+    // Highlight the seam a queued change is waiting for, or collapsing from
+    let target = -1;
+    if (transition === "out") {
+      target = seams.findIndex((seam) => Math.abs(seam - phase) < 1e-6);
+    } else if (transition === "loop" && queued) {
+      const ahead = seams.findIndex((seam) => seam > phase);
+      target = ahead === -1 ? 0 : ahead;
+    }
+
+    if (phase !== shownPhase) {
+      shownPhase = phase;
+      $("head").style.left = `${phase * 100}%`;
+    }
+
+    const key = `${state} ${queued} ${transition} ${target}`;
+    if (key === shownKey) return;
+    shownKey = key;
+
+    seamEls.forEach((el, i) => el.classList.toggle("target", i === target));
+    for (const pill of $("pills").children) {
+      pill.classList.toggle("on", pill.dataset.phase === transition);
+    }
+    for (const buttons of [stateButtons, cards]) {
+      buttons.forEach((button, i) => {
+        button.classList.toggle("active", STATES[i] === state);
+        button.classList.toggle("queued", STATES[i] === queued);
+        button.setAttribute("aria-pressed", String(STATES[i] === state));
+      });
+    }
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (!paused) for (const dots of instances) dots.step(dt);
+    sync();
+    requestAnimationFrame(frame);
+  }
+
+  applyColor();
+  syncPauseLabel();
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
