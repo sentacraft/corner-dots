@@ -15,7 +15,7 @@ Live demo: https://sentacraft.github.io/corner-dots/
 | `write`   | 3    | 2.000 s | 0, 0.333, 0.667      | Sequential hops with squash and stretch |
 | `read`    | 3    | 2.000 s | 0, 0.5               | Swings along three star axes |
 | `code`    | 4    | 2.500 s | 0, 0.25, 0.5, 0.75   | Diagonal corner swaps on a square |
-| `think`   | 3    | 3.667 s | 0, 0.5               | Orbits on two tilted rings |
+| `think`   | 3    | 3.667 s | 0, 0.5               | 3 dots 120° apart on a pitching 3D ring |
 
 `"idle"` is accepted as an alias for `default`. Any other name throws a `RangeError`.
 

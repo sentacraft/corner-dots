@@ -118,77 +118,88 @@ const MODELS: Record<DotState, (u: number) => DotSample[]> = {
     });
   },
 
-  // Keycaps: each column hops in turn, stretching in flight and squashing on landing
+  // Keycaps: tight left-to-right double-hop ripple with mid-air stretch and landing squash
   write(u) {
-    const radius = 4.35;
-    const floor = 28.6;
-    const height = 14.5;
-    // Airtime and landing as fractions of the loop; together they fit between two seams
-    const air = 0.25;
-    const land = 0.07;
+    const r0 = 4.34;
+    const floor = 28.65;
+    const t1 = 0.345;
+    const t2 = 0.686;
     return [0, 1, 2].map((k) => {
-      const x = 7.5 + 16.5 * k;
-      const t = u - k / 3 - Math.floor(u - k / 3);
-      if (t < air) {
-        const p = t / air;
-        const stretch = Math.sin(TAU * p) ** 2;
-        const cy = floor - height * 4 * p * (1 - p);
-        return dot(x, cy, radius - 0.45 * stretch, radius + 1.4 * stretch);
+      const x = 6.95 + 17.05 * k;
+      const t = (u + 0.026 - k / 12 + 1) % 1;
+      if (t < t1) {
+        const q = t / t1;
+        const s = Math.sin(Math.PI * q);
+        const sq = Math.max(0, (q - 0.72) / 0.28);
+        return dot(x, floor - 15.48 * Math.pow(s, 1.35), r0, r0 + 1.29 * s - 1.09 * sq * sq);
       }
-      const squash = t < air + land ? Math.sin((Math.PI * (t - air)) / land) ** 2 : 0;
-      const ry = radius - 1.25 * squash;
-      // Lower the center as the dot flattens so its bottom edge stays on the floor
-      return dot(x, floor + radius - ry, radius + 0.7 * squash, ry);
+      if (t < t2) {
+        const q = (t - t1) / (t2 - t1);
+        const s = Math.sin(Math.PI * q);
+        const sq = Math.max(0, (0.22 - q) / 0.22);
+        return dot(x, floor - 13.5 * Math.pow(s, 1.35), r0, r0 + 1.24 * s - 1.09 * sq * sq);
+      }
+      return dot(x, floor, r0, r0);
     });
   },
 
-  // Star: three dots swing along axes 60 degrees apart, shrinking as they cross the center
+  // Star: three dots swing along axes 60 degrees apart, shrinking sharply through the center
   read(u) {
-    return [30, 150, 90].map((degrees, k) => {
-      const swing = Math.cos(TAU * (u - k / 3) + Math.PI / 3);
+    return [30, 90, -30].map((degrees, k) => {
+      const th = TAU * (u + 0.67 - k / 6);
+      const swing = Math.sin(th);
       const axis = (degrees * Math.PI) / 180;
-      return dot(
-        24 + 15 * swing * Math.cos(axis),
-        24 + 15 * swing * Math.sin(axis),
-        0.88 + 3.97 * swing * swing
-      );
+      const rad = 0.7 + 4.18 * Math.abs(Math.sin(th + 0.134));
+      return dot(24 + 15.24 * swing * Math.cos(axis), 24 + 15.24 * swing * Math.sin(axis), rad);
     });
   },
 
-  // Square: four beats, each swapping one diagonal pair while the other pair rests
+  // Square: four beats, each swapping one diagonal pair along bowed arcs while the other rests
   code(u) {
     const beat = Math.floor(u * 4);
-    // Quintic ease over the middle 80% of the beat, so every seam is at rest
-    const t = Math.min(1, Math.max(0, (u * 4 - beat - 0.1) / 0.8));
+    const t = Math.min(1, Math.max(0, u * 4 - beat));
     const eased = t * t * t * (t * (6 * t - 15) + 10);
-    const corners = [[-12, -12], [12, -12], [12, 12], [-12, 12]];
+    const corners: [number, number][] = [[-11.73, -11.9], [11.73, -11.9], [11.73, 11.9], [-11.73, 11.9]];
     return corners.map(([x, y], k) => {
       const pair = k % 2;
-      // Half turns made so far; each dot is back on its own corner after one loop
-      const turns = Math.floor((beat + 1 - pair) / 2) + (beat % 2 === pair ? eased : 0);
-      const along = Math.cos(Math.PI * turns);
-      const bow = Math.sin(Math.PI * turns);
+      const done = Math.floor((beat + 1 - pair) / 2);
+      const sign = done % 2 === 1 ? -1 : 1;
+      const sx = x * sign;
+      const sy = y * sign;
+      const theta = beat % 2 === pair ? Math.PI * eased : 0;
+      const rot = pair === 0 ? -1 : 1;
+      const ca = Math.cos(theta);
+      const sa = Math.sin(theta);
       return dot(
-        24 + x * along - 0.38 * y * bow,
-        24 + y * along + 0.38 * x * bow,
-        4.4 + 0.35 * bow * bow
+        24 + sx * ca - rot * 0.1 * sy * sa,
+        24 + sy * ca + rot * 0.81 * sx * sa,
+        4.4 + 0.34 * sa * sa
       );
     });
   },
 
-  // Orbits: two dots share a tilted outer ring; the third follows a smaller, counter-tilted
-  // twisted ring that crosses the center. Radius follows depth.
+  // Gyroscope ring: three dots 120 degrees apart on one 3D ring, spinning two eased turns
+  // while pitching forward on turn 1 and backward on turn 2 under perspective projection
   think(u) {
-    const outer = (angle: number) =>
-      dot(24 + 16.2 * Math.cos(angle), 24 + 6.5 * Math.sin(angle), 3.85 + Math.sin(angle));
-    const a = 2 * TAU * u;
-    const b = 3 * TAU * u;
-    const inner = dot(
-      24 + 8 * Math.sin(b),
-      24 - 3.2 * Math.sin(b) + 2.4 * Math.sin(2 * b),
-      3.85 + Math.cos(b)
-    );
-    return [outer(a + Math.PI), inner, outer(a)];
+    const R = 16.26;
+    const d = 64.27;
+    const r0 = 3.62;
+    const half = u < 0.5 ? 0 : 1;
+    const s = (u * 2) % 1;
+    const spin = 2.475 - TAU * (half + s - (0.383 * Math.sin(TAU * s)) / TAU);
+    const bell = Math.sin(Math.PI * s) ** 2 * Math.exp(-0.5 * ((s - 0.365) / 0.182) ** 2);
+    const alpha = ((half === 0 ? -37.37 : 32.05) * Math.PI * bell) / 180;
+    const sa = Math.sin(alpha);
+    const ca = Math.cos(alpha);
+    return [0, 1, 2].map((k) => {
+      const ph = spin + (k * TAU) / 3;
+      const X = R * Math.cos(ph);
+      const Zp = R * Math.sin(ph);
+      const Y = -Zp * sa;
+      const Z = Zp * ca;
+      const sc = d / (d - Z);
+      return dot(24 + X * sc, 24 + Y * sc, r0 * sc);
+    });
   },
 };
 
