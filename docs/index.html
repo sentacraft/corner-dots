@@ -226,14 +226,17 @@
   .timeline {
     position: relative;
     flex: 1;
-    height: 22px;
+    height: 28px;
     margin-right: 4px;
+    cursor: ew-resize;
+    touch-action: none;
+    user-select: none;
   }
   .track {
     position: absolute;
     left: 0;
     right: 0;
-    top: 10px;
+    top: 13px;
     height: 2px;
     background: var(--line-strong);
     border-radius: 1px;
@@ -241,6 +244,7 @@
   .seam, .head {
     position: absolute;
     top: 50%;
+    pointer-events: none;
   }
   .seam {
     width: 9px;
@@ -256,11 +260,37 @@
     transform: translate(-50%, -50%) rotate(45deg) scale(1.25);
   }
   .head {
-    width: 2.5px;
+    width: 3px;
     height: 16px;
     border-radius: 2px;
     background: var(--ink);
     transform: translate(-50%, -50%);
+    transition: width 100ms ease, height 100ms ease, border-radius 100ms ease;
+  }
+  .timeline:hover .head,
+  .timeline.scrubbing .head {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: 0 0 0 3px var(--surface-soft);
+  }
+  .seam-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 500 11px/1 var(--mono);
+    color: var(--subtle);
+    user-select: none;
+    flex-shrink: 0;
+  }
+  .seam-legend-mark {
+    width: 7px;
+    height: 7px;
+    background: var(--surface);
+    border: 1.5px solid var(--muted);
+    transform: rotate(45deg);
+    display: inline-block;
   }
 
   /* Tier 2: Single unified 6-state selector with live mini icons */
@@ -401,11 +431,14 @@
         <span class="phase-dot"></span>
         <span id="phase-text">loop</span>
       </div>
-      <div class="timeline" id="timeline" aria-hidden="true">
+      <div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Loop progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
         <div class="track"></div>
         <div id="seams"></div>
         <div class="head" id="head"></div>
       </div>
+      <span class="seam-legend" title="Loop positions where outgoing transitions are cleanest">
+        <span class="seam-legend-mark" aria-hidden="true"></span>seam
+      </span>
     </div>
 
     <div class="states" id="states" role="group" aria-label="State"></div>
@@ -432,7 +465,7 @@
     </div>
   </section>
 
-  <footer>7.9 KB · zero dependencies · MIT · independent SVG reimplementation</footer>
+  <footer>MIT · Independent SVG reimplementation, not affiliated with Anthropic</footer>
 </main>
 
 <script type="module">
@@ -452,6 +485,7 @@
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
   const instances = [];
+  let playbackSpeed = 1;
   let transitionMode = "hub";
   let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -516,8 +550,8 @@
   }
 
   bindSegment("speed", (value) => {
-    const s = Number(value);
-    for (const dots of instances) dots.setSpeed(s);
+    playbackSpeed = Number(value);
+    for (const dots of instances) dots.setSpeed(playbackSpeed);
   });
 
   bindSegment("mode", (value) => {
@@ -544,6 +578,71 @@
   $("pause").addEventListener("click", () => {
     paused = !paused;
     syncPauseLabel();
+  });
+
+  // Scrub hero & corner cleanly to any loop phase u in [0, 1) (auto-pauses so user can inspect frames)
+  function scrubTo(targetPhase) {
+    const u = Math.min(0.9999, Math.max(0, targetPhase));
+    if (!paused) {
+      paused = true;
+      syncPauseLabel();
+    }
+    const state = hero.getState();
+    const { period } = STATE_CONFIGS[state];
+    for (const dots of [hero, corner]) {
+      if (dots.getTransitionPhase() !== "loop" || dots.getState() !== state) {
+        showNow(dots, state);
+      } else if (dots.getQueuedState() !== null) {
+        dots.setState(state);
+      }
+      const delta = (u - dots.getPhase() + 1) % 1;
+      if (delta > 1e-6) {
+        dots.step((delta * period) / playbackSpeed);
+      }
+    }
+    sync();
+  }
+
+  const timelineEl = $("timeline");
+  function phaseFromEvent(event) {
+    const rect = timelineEl.getBoundingClientRect();
+    return rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
+  }
+  let scrubbing = false;
+  timelineEl.addEventListener("pointerdown", (event) => {
+    scrubbing = true;
+    timelineEl.classList.add("scrubbing");
+    timelineEl.setPointerCapture(event.pointerId);
+    scrubTo(phaseFromEvent(event));
+  });
+  timelineEl.addEventListener("pointermove", (event) => {
+    if (!scrubbing) return;
+    scrubTo(phaseFromEvent(event));
+  });
+  const endScrub = () => {
+    scrubbing = false;
+    timelineEl.classList.remove("scrubbing");
+  };
+  timelineEl.addEventListener("pointerup", endScrub);
+  timelineEl.addEventListener("pointercancel", endScrub);
+
+  // Zero-clutter keyboard shortcuts: Space = play/pause, 1-6 = state, Left/Right = ±1 frame (30 fps)
+  window.addEventListener("keydown", (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.code === "Space" && document.activeElement?.tagName !== "BUTTON") {
+      event.preventDefault();
+      paused = !paused;
+      syncPauseLabel();
+    } else if (event.key >= "1" && event.key <= "6") {
+      select(STATES[Number(event.key) - 1]);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      const { period } = STATE_CONFIGS[hero.getState()];
+      const stepPhase = (1 / 30) / period;
+      const cur = hero.getPhase();
+      const next = (cur + (event.key === "ArrowRight" ? stepPhase : -stepPhase) + 1) % 1;
+      scrubTo(next);
+    }
   });
 
   // Circular distance on [0, 1) so seam 0 matches cleanly even when phase wraps near 1.0
@@ -586,6 +685,7 @@
     if (phase !== shownPhase) {
       shownPhase = phase;
       $("head").style.left = `${phase * 100}%`;
+      timelineEl.setAttribute("aria-valuenow", String(Math.round(phase * 100)));
     }
 
     const key = `${state}|${queued}|${transition}|${target}|${transitionMode}`;
