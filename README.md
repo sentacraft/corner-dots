@@ -1,10 +1,12 @@
 # corner-dots
 
-A small loading indicator drawn with SVG ellipses. It has six states, so the motion can show what a program is doing. It is written in TypeScript and has no runtime dependencies.
+An independent, zero-dependency, pure-SVG reimplementation of the six-state loading animation from Claude Desktop, rebuilt from analytical parametric equations instead of 30 fps sprite sheets.
 
-An independent, zero-dependency SVG reimplementation using analytical parametric equations, inspired by the loading indicator choreography in Claude Desktop. Not affiliated with or endorsed by Anthropic; Claude is a trademark of Anthropic, PBC.
+Each state is evaluated in continuous time inside a 48×48 SVG viewBox — scaling cleanly to any size and running at your display's native refresh rate (60/120 fps) — with the same `seam → out → hub → in → loop` state machine for seamless transitions.
 
 Live demo: https://sentacraft.github.io/corner-dots/
+
+> Independent reimplementation using original TypeScript math and SVG primitives; no assets from Anthropic are included. Not affiliated with or endorsed by Anthropic; Claude is a trademark of Anthropic, PBC.
 
 ## States
 
