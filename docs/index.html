@@ -285,6 +285,16 @@
     background: var(--line-strong);
     border-radius: 1px;
   }
+  .track::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: -4px;
+    width: 2px;
+    height: 10px;
+    border-radius: 1px;
+    background: var(--line-strong);
+  }
   .seam, .head {
     position: absolute;
     top: 12px;
@@ -723,8 +733,7 @@
 
   let seamState = null;
   let seamEls = [];
-  let seamTagEl = null;
-  let seamTagIdx = -1;
+  let seamTagEls = [];
   let shownKey = null;
   let shownPhase = null;
 
@@ -738,20 +747,22 @@
     if (state !== seamState) {
       seamState = state;
       const frag = document.createDocumentFragment();
-      seamEls = seams.map((seam) => {
+      seamEls = [];
+      seamTagEls = [];
+      seams.forEach((seam) => {
         const el = document.createElement("div");
         el.className = "seam";
         el.style.left = `${seam * 100}%`;
         frag.append(el);
-        return el;
+        seamEls.push(el);
+
+        const tag = document.createElement("span");
+        tag.className = "seam-tag";
+        tag.textContent = "seam";
+        tag.style.left = `${seam * 100}%`;
+        frag.append(tag);
+        seamTagEls.push(tag);
       });
-      // Place one subtle inline "seam" label directly below the first interior diamond (never a fake right-end legend)
-      seamTagIdx = seams.length > 1 ? 1 : 0;
-      seamTagEl = document.createElement("span");
-      seamTagEl.className = "seam-tag";
-      seamTagEl.textContent = "seam";
-      seamTagEl.style.left = `${seams[seamTagIdx] * 100}%`;
-      frag.append(seamTagEl);
       $("seams").replaceChildren(frag);
     }
 
@@ -776,7 +787,7 @@
     renderOrbits(state, transition);
     $("status-text").textContent = STATUS_LABELS[state];
     seamEls.forEach((el, i) => el.classList.toggle("target", i === target));
-    if (seamTagEl) seamTagEl.classList.toggle("target", target === seamTagIdx);
+    seamTagEls.forEach((el, i) => el.classList.toggle("target", i === target));
 
     const readout = $("phase-readout");
     const phaseText = $("phase-text");
