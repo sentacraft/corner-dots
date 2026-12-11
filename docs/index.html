@@ -270,8 +270,8 @@
   .timeline {
     position: relative;
     flex: 1;
-    height: 28px;
-    margin-right: 4px;
+    height: 32px;
+    margin-right: 6px;
     cursor: ew-resize;
     touch-action: none;
     user-select: none;
@@ -280,14 +280,14 @@
     position: absolute;
     left: 0;
     right: 0;
-    top: 13px;
+    top: 11px;
     height: 2px;
     background: var(--line-strong);
     border-radius: 1px;
   }
   .seam, .head {
     position: absolute;
-    top: 50%;
+    top: 12px;
     pointer-events: none;
   }
   .seam {
@@ -302,6 +302,20 @@
     background: var(--terra);
     border-color: var(--terra);
     transform: translate(-50%, -50%) rotate(45deg) scale(1.25);
+  }
+  .seam-tag {
+    position: absolute;
+    top: 22px;
+    transform: translateX(-50%);
+    font: 500 10px/1 var(--mono);
+    color: var(--subtle);
+    letter-spacing: 0.03em;
+    pointer-events: none;
+    user-select: none;
+    transition: color 120ms ease;
+  }
+  .seam-tag.target {
+    color: var(--terra-text);
   }
   .head {
     width: 3px;
@@ -318,23 +332,6 @@
     border-radius: 50%;
     background: var(--ink);
     box-shadow: 0 0 0 3px var(--surface-soft);
-  }
-  .seam-legend {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font: 500 11px/1 var(--mono);
-    color: var(--subtle);
-    user-select: none;
-    flex-shrink: 0;
-  }
-  .seam-legend-mark {
-    width: 7px;
-    height: 7px;
-    background: var(--surface);
-    border: 1.5px solid var(--muted);
-    transform: rotate(45deg);
-    display: inline-block;
   }
 
   /* Tier 2: Single unified 6-state selector with live mini icons */
@@ -484,9 +481,6 @@
         <div id="seams"></div>
         <div class="head" id="head"></div>
       </div>
-      <span class="seam-legend" title="Loop positions where outgoing transitions are cleanest">
-        <span class="seam-legend-mark" aria-hidden="true"></span>seam
-      </span>
     </div>
 
     <div class="states" id="states" role="group" aria-label="State"></div>
@@ -729,6 +723,8 @@
 
   let seamState = null;
   let seamEls = [];
+  let seamTagEl = null;
+  let seamTagIdx = -1;
   let shownKey = null;
   let shownPhase = null;
 
@@ -741,13 +737,22 @@
 
     if (state !== seamState) {
       seamState = state;
+      const frag = document.createDocumentFragment();
       seamEls = seams.map((seam) => {
         const el = document.createElement("div");
         el.className = "seam";
         el.style.left = `${seam * 100}%`;
+        frag.append(el);
         return el;
       });
-      $("seams").replaceChildren(...seamEls);
+      // Place one subtle inline "seam" label directly below the first interior diamond (never a fake right-end legend)
+      seamTagIdx = seams.length > 1 ? 1 : 0;
+      seamTagEl = document.createElement("span");
+      seamTagEl.className = "seam-tag";
+      seamTagEl.textContent = "seam";
+      seamTagEl.style.left = `${seams[seamTagIdx] * 100}%`;
+      frag.append(seamTagEl);
+      $("seams").replaceChildren(frag);
     }
 
     let target = -1;
@@ -771,6 +776,7 @@
     renderOrbits(state, transition);
     $("status-text").textContent = STATUS_LABELS[state];
     seamEls.forEach((el, i) => el.classList.toggle("target", i === target));
+    if (seamTagEl) seamTagEl.classList.toggle("target", target === seamTagIdx);
 
     const readout = $("phase-readout");
     const phaseText = $("phase-text");
