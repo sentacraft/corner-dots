@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>corner-dots</title>
-<meta name="description" content="A zero-dependency SVG loading indicator with six semantic states and seam-aware transitions.">
+<meta name="description" content="Zero-dependency, pure-SVG reimplementation of Claude Desktop's six-state loading animation with seam-aware hub transitions.">
 <meta property="og:title" content="corner-dots">
-<meta property="og:description" content="A zero-dependency SVG loading indicator with six semantic states and seam-aware transitions.">
+<meta property="og:description" content="Zero-dependency, pure-SVG reimplementation of Claude Desktop's six-state loading animation with seam-aware hub transitions.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sentacraft.github.io/corner-dots/">
 <link rel="icon" href="data:,">
@@ -17,38 +17,83 @@
 <style>
   :root {
     --bg: #FAF9F5;
-    --card: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-soft: #F4F1E8;
     --ink: #1A1917;
-    --muted: #716E66;
-    --line: #E8E5DC;
-    /* UI accent, darker than the terracotta swatch to reach 4.5:1 in light mode */
-    --accent: #B54D2B;
-    --on-accent: #FFFFFF;
+    --muted: #6F6B63;
+    --subtle: rgba(26, 25, 23, 0.36);
+    --line: rgba(26, 25, 23, 0.11);
+    --line-strong: rgba(26, 25, 23, 0.24);
+    --terra: #D97757;
+    --terra-text: #B54D2B;
+    --terra-soft: rgba(217, 119, 87, 0.13);
+    --mono: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", system-ui, sans-serif;
+    --serif: ui-serif, "Iowan Old Style", Georgia, serif;
     color-scheme: light;
   }
   :root[data-theme="dark"] {
     --bg: #141311;
-    --card: #1F1E1B;
+    --surface: #1E1D1A;
+    --surface-soft: #171614;
     --ink: #FAF9F5;
-    --muted: #A29E94;
-    --line: #35332E;
-    --accent: #D97757;
-    --on-accent: #141311;
+    --muted: #A4A096;
+    --subtle: rgba(250, 249, 245, 0.34);
+    --line: rgba(250, 249, 245, 0.11);
+    --line-strong: rgba(250, 249, 245, 0.26);
+    --terra: #D97757;
+    --terra-text: #E2886B;
+    --terra-soft: rgba(217, 119, 87, 0.18);
     color-scheme: dark;
   }
+
   * { box-sizing: border-box; }
   body {
     margin: 0;
     background: var(--bg);
     color: var(--ink);
-    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    font: 14px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
   }
-  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
-  header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
-  h1 { margin: 0; font: 400 30px/1.2 ui-serif, "Iowan Old Style", Georgia, serif; letter-spacing: -0.01em; }
-  nav { display: flex; align-items: center; gap: 16px; }
-  a { color: var(--muted); text-decoration: none; }
-  a:hover { color: var(--ink); }
+
+  main {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 44px 20px 56px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .brand h1 {
+    margin: 0;
+    font: 400 32px/1.15 var(--serif);
+    letter-spacing: -0.01em;
+  }
+  .brand p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-top: 4px;
+    flex-shrink: 0;
+  }
+  nav a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+  }
+  nav a:hover { color: var(--ink); }
+
   button {
     font: inherit;
     color: inherit;
@@ -57,97 +102,304 @@
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 6px 12px;
+    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
   }
-  button:hover { border-color: var(--muted); }
-  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+  button:hover { border-color: var(--line-strong); }
+  button:focus-visible { outline: 2px solid var(--terra); outline-offset: 2px; }
 
-  .hero { padding: 24px; display: grid; gap: 20px; }
-  .stage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-around; gap: 24px; }
-  .preview { width: 200px; height: 200px; display: grid; place-items: center; }
-  .chat { width: 220px; border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: var(--bg); }
-  .chat i { display: block; height: 7px; border-radius: 4px; background: var(--line); margin-bottom: 9px; }
-  .chat i:nth-child(2) { width: 82%; }
-  .chat i:nth-child(3) { width: 56%; }
-  .status { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--muted); font-size: 13px; }
+  #theme {
+    font-size: 13px;
+    padding: 5px 11px;
+    color: var(--muted);
+  }
+  #theme:hover { color: var(--ink); }
 
-  .size { display: flex; align-items: center; gap: 12px; color: var(--muted); }
-  .size input { flex: 1; accent-color: var(--accent); }
-  .size output { width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+  /* Tier 1: Unified hero card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 28px;
+    display: grid;
+    gap: 24px;
+  }
 
-  .states { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
-  .states button { border-width: 1.5px; padding: 8px 4px; }
-  .states button.active { background: var(--ink); border-color: var(--ink); color: var(--card); }
-  .states button.queued { border: 1.5px dashed var(--accent); color: var(--accent); }
+  /* Stage: 144px macro preview + 24px live chat snippet */
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 24px;
+    padding: 8px 0 4px;
+  }
+  .macro-wrap {
+    display: grid;
+    place-items: center;
+  }
+  .macro-box {
+    width: 192px;
+    height: 192px;
+    display: grid;
+    place-items: center;
+    border: 1px dashed var(--line-strong);
+    border-radius: 16px;
+    background: var(--surface-soft);
+    position: relative;
+  }
+  .macro-tag {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    font: 500 11px/1 var(--mono);
+    color: var(--subtle);
+    pointer-events: none;
+  }
 
-  .motion { display: flex; align-items: center; gap: 20px; }
-  .pills { display: flex; border: 1px solid var(--line); border-radius: 999px; padding: 2px; }
-  .pills span { width: 48px; text-align: center; border-radius: 999px; color: var(--muted); font-size: 12px; line-height: 22px; }
-  .pills span.on { background: var(--accent); color: var(--on-accent); }
-  .timeline { position: relative; flex: 1; height: 24px; margin-right: 6px; }
-  .track { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--line); }
-  .seam, .head { position: absolute; top: 50%; }
+  .chat {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    background: var(--surface-soft);
+    display: grid;
+    gap: 12px;
+  }
+  .chat-prompt {
+    justify-self: end;
+    height: 26px;
+    width: 64%;
+    border-radius: 9px;
+    background: var(--line);
+  }
+  .chat-lines {
+    display: grid;
+    gap: 8px;
+  }
+  .chat-lines i {
+    display: block;
+    height: 7px;
+    border-radius: 4px;
+    background: var(--line);
+  }
+  .chat-lines i:nth-child(2) { width: 82%; }
+  .chat-lines i:nth-child(3) { width: 54%; }
+  .chat-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 4px;
+    color: var(--muted);
+    font: italic 14px/1.2 var(--serif);
+  }
+
+  /* Tier 2: Read-only phase & seam inspector */
+  .inspector {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+  }
+  .phase-readout {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 112px;
+    font: 500 12px/1 var(--mono);
+    color: var(--muted);
+    user-select: none;
+  }
+  .phase-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--subtle);
+    flex-shrink: 0;
+  }
+  .phase-readout[data-active="true"] {
+    color: var(--terra-text);
+  }
+  .phase-readout[data-active="true"] .phase-dot {
+    background: var(--terra);
+  }
+  .timeline {
+    position: relative;
+    flex: 1;
+    height: 22px;
+    margin-right: 4px;
+  }
+  .track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 10px;
+    height: 2px;
+    background: var(--line-strong);
+    border-radius: 1px;
+  }
+  .seam, .head {
+    position: absolute;
+    top: 50%;
+  }
   .seam {
     width: 9px;
     height: 9px;
-    background: var(--card);
+    background: var(--surface);
     border: 1.5px solid var(--muted);
     transform: translate(-50%, -50%) rotate(45deg);
+    transition: background-color 120ms ease, border-color 120ms ease, transform 120ms ease;
   }
-  .seam.target { background: var(--accent); border-color: var(--accent); }
-  .head { width: 2px; height: 18px; background: var(--ink); transform: translate(-50%, -50%); }
+  .seam.target {
+    background: var(--terra);
+    border-color: var(--terra);
+    transform: translate(-50%, -50%) rotate(45deg) scale(1.25);
+  }
+  .head {
+    width: 2.5px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--ink);
+    transform: translate(-50%, -50%);
+  }
 
-  .controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 20px; }
-  .segment { display: flex; gap: 4px; }
-  .segment button[aria-pressed="true"] { border-color: var(--ink); }
-  .swatch { width: 32px; height: 32px; padding: 0; border-radius: 50%; display: grid; place-items: center; }
-  .swatch::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--swatch); }
-  #pause { width: 72px; }
+  /* Tier 2: Single unified 6-state selector with live mini icons */
+  .states {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 10px;
+  }
+  .state-card {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 14px 6px 11px;
+    border-radius: 12px;
+    border: 1.5px solid var(--line);
+    background: transparent;
+  }
+  .state-card:hover {
+    border-color: var(--line-strong);
+    background: var(--surface-soft);
+  }
+  .state-card.active {
+    border-color: var(--ink);
+    background: var(--surface-soft);
+  }
+  .state-card.queued {
+    border-style: dashed;
+    border-color: var(--terra);
+    background: var(--terra-soft);
+  }
+  .state-name {
+    font: 500 12px/1 var(--mono);
+    color: var(--muted);
+  }
+  .state-card.active .state-name { color: var(--ink); }
+  .state-card.queued .state-name { color: var(--terra-text); }
 
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
-  .grid button { display: grid; justify-items: center; gap: 12px; padding: 24px 8px 14px; border-radius: 16px; }
-  .grid button.active { border-color: var(--ink); }
-  .grid button.queued { border: 1px dashed var(--accent); }
+  /* Tier 3: Minimal grouped bottom controls */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .group-label {
+    font: 500 11px/1 var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--subtle);
+    user-select: none;
+  }
+  .segment {
+    display: inline-flex;
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .segment button {
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .segment button:hover { color: var(--ink); }
+  .segment button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+  #pause {
+    min-width: 72px;
+    font-size: 13px;
+    padding: 6px 14px;
+  }
 
-  @media (max-width: 560px) {
+  footer {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--subtle);
+  }
+
+  @media (max-width: 640px) {
+    main { padding: 28px 16px 44px; }
+    .card { padding: 20px; gap: 20px; }
+    .stage { grid-template-columns: 1fr; }
     .states { grid-template-columns: repeat(3, 1fr); }
-    .grid { grid-template-columns: repeat(2, 1fr); }
-    .motion { flex-direction: column; align-items: stretch; gap: 8px; }
-    .pills { align-self: center; }
-    .timeline { flex: none; margin: 0 6px; }
+    .inspector { flex-direction: column; align-items: stretch; gap: 10px; }
+    .controls { flex-direction: column; align-items: stretch; gap: 12px; }
+    .group { justify-content: space-between; }
   }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>corner-dots</h1>
+    <div class="brand">
+      <h1>corner-dots</h1>
+      <p>Claude Desktop's six-state loading animation, rebuilt in pure SVG.</p>
+    </div>
     <nav>
       <a href="https://github.com/sentacraft/corner-dots">GitHub</a>
       <button type="button" id="theme"></button>
     </nav>
   </header>
 
-  <section class="hero card" id="hero">
+  <section class="card" aria-label="Interactive playground">
     <div class="stage">
-      <div class="preview" id="large"></div>
+      <div class="macro-wrap">
+        <div class="macro-box">
+          <div id="large"></div>
+          <span class="macro-tag">144 px</span>
+        </div>
+      </div>
       <div class="chat">
-        <i></i><i></i><i></i>
-        <div class="status"><span id="corner"></span><span>Working…</span></div>
+        <div class="chat-prompt"></div>
+        <div class="chat-lines"><i></i><i></i><i></i></div>
+        <div class="chat-status">
+          <span id="corner"></span>
+          <span id="status-text">Working…</span>
+        </div>
       </div>
     </div>
 
-    <label class="size">
-      Size
-      <input type="range" id="size" min="20" max="180" value="156">
-      <output id="size-value">156 px</output>
-    </label>
-
-    <div class="states" id="states" role="group" aria-label="State"></div>
-
-    <div class="motion">
-      <div class="pills" id="pills">
-        <span data-phase="in">in</span><span data-phase="loop">loop</span><span data-phase="out">out</span>
+    <div class="inspector" aria-label="Loop phase and seams">
+      <div class="phase-readout" id="phase-readout" data-active="false">
+        <span class="phase-dot"></span>
+        <span id="phase-text">loop</span>
       </div>
       <div class="timeline" id="timeline" aria-hidden="true">
         <div class="track"></div>
@@ -156,49 +408,59 @@
       </div>
     </div>
 
+    <div class="states" id="states" role="group" aria-label="State"></div>
+
     <div class="controls">
-      <div class="segment" id="speed" role="group" aria-label="Playback speed">
-        <button type="button" data-value="1" aria-pressed="true">1×</button>
-        <button type="button" data-value="0.35" aria-pressed="false">0.35×</button>
-        <button type="button" data-value="0.15" aria-pressed="false">0.15×</button>
+      <div class="group">
+        <span class="group-label">Speed</span>
+        <div class="segment" id="speed" role="group" aria-label="Playback speed">
+          <button type="button" data-value="1" aria-pressed="true">1×</button>
+          <button type="button" data-value="0.35" aria-pressed="false">0.35×</button>
+          <button type="button" data-value="0.15" aria-pressed="false">0.15×</button>
+        </div>
       </div>
-      <div class="segment" id="mode" role="group" aria-label="Transition">
-        <button type="button" data-value="hub" aria-pressed="true">Hub in/out</button>
-        <button type="button" data-value="cut" aria-pressed="false">Hard cut</button>
+
+      <div class="group">
+        <span class="group-label">Switch</span>
+        <div class="segment" id="mode" role="group" aria-label="Transition mode">
+          <button type="button" data-value="hub" aria-pressed="true">Seam + Hub</button>
+          <button type="button" data-value="cut" aria-pressed="false">Hard cut</button>
+        </div>
       </div>
-      <div class="segment" id="color" role="group" aria-label="Color">
-        <button type="button" class="swatch" data-value="terracotta" aria-label="Terracotta" title="Terracotta" aria-pressed="true"></button>
-        <button type="button" class="swatch" data-value="ink" aria-label="Ink" title="Ink" aria-pressed="false"></button>
-        <button type="button" class="swatch" data-value="slate" aria-label="Slate" title="Slate" aria-pressed="false"></button>
-      </div>
+
       <button type="button" id="pause"></button>
     </div>
   </section>
 
-  <section class="grid" id="grid" aria-label="All states"></section>
+  <footer>7.9 KB · zero dependencies · MIT · independent SVG reimplementation</footer>
 </main>
 
 <script type="module">
   import { CornerDots, STATE_CONFIGS } from "./corner-dots.js";
 
   const STATES = ["default", "search", "write", "read", "code", "think"];
-  // Ink and Slate are lightened in dark mode to stay legible
-  const COLORS = {
-    terracotta: { light: "#D97757", dark: "#D97757" },
-    ink: { light: "#1A1917", dark: "#FAF9F5" },
-    slate: { light: "#4A6572", dark: "#8FAAB8" },
+  const STATUS_LABELS = {
+    default: "Working…",
+    search:  "Searching…",
+    write:   "Writing…",
+    read:    "Reading…",
+    code:    "Coding…",
+    think:   "Thinking…",
   };
+  const TERRA = "#D97757";
 
   const $ = (id) => document.getElementById(id);
   const root = document.documentElement;
   const instances = [];
-  let colorName = "terracotta";
   let transitionMode = "hub";
   let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // The page drives every instance from one clock through step()
   function mount(container, options) {
-    const dots = new CornerDots(container, { respectReducedMotion: false, ...options });
+    const dots = new CornerDots(container, {
+      color: TERRA,
+      respectReducedMotion: false,
+      ...options,
+    });
     dots.stop();
     dots.svg.removeAttribute("role");
     dots.svg.setAttribute("aria-hidden", "true");
@@ -206,92 +468,75 @@
     return dots;
   }
 
-  const hero = mount($("large"), { size: 156 });
+  const hero = mount($("large"), { size: 144 });
   const corner = mount($("corner"), { size: 24 });
 
-  // While paused no seam is ever reached, so cut straight to the requested state
+  // Jump immediately while paused (bounded loop prevents any runaway edge case)
   function showNow(dots, state) {
     dots.setTransitionMode("cut");
     dots.setState(state, true);
-    // A hub transition frozen by the pause has to finish first
-    while (dots.getTransitionPhase() !== "loop" || dots.getState() !== state) dots.step(0.05);
+    let guard = 0;
+    while ((dots.getTransitionPhase() !== "loop" || dots.getState() !== state) && guard++ < 80) {
+      dots.step(0.05);
+    }
     dots.setTransitionMode(transitionMode);
   }
 
   function select(state) {
+    const immediate = transitionMode === "cut";
     for (const dots of [hero, corner]) {
       if (paused) showNow(dots, state);
-      else dots.setState(state);
+      else dots.setState(state, immediate);
     }
   }
 
-  const stateButtons = STATES.map((state) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = state;
-    button.addEventListener("click", () => select(state));
-    $("states").append(button);
-    return button;
-  });
-
-  const cards = STATES.map((state) => {
-    const card = document.createElement("button");
-    card.type = "button";
-    card.className = "card";
-    const stage = document.createElement("span");
-    const name = document.createElement("span");
-    name.textContent = state;
-    card.append(stage, name);
-    card.addEventListener("click", () => {
-      select(state);
-      $("hero").scrollIntoView({ block: "nearest", behavior: "smooth" });
-    });
-    $("grid").append(card);
-    mount(stage, { state, size: 72 });
-    return card;
+  const stateCards = STATES.map((state) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "state-card";
+    const icon = document.createElement("span");
+    const label = document.createElement("span");
+    label.className = "state-name";
+    label.textContent = state;
+    btn.append(icon, label);
+    btn.addEventListener("click", () => select(state));
+    $("states").append(btn);
+    mount(icon, { state, size: 42 });
+    return btn;
   });
 
   function bindSegment(id, apply) {
     const buttons = [...$(id).querySelectorAll("button")];
-    for (const button of buttons) {
-      button.addEventListener("click", () => {
-        for (const other of buttons) other.setAttribute("aria-pressed", String(other === button));
-        apply(button.dataset.value);
+    for (const btn of buttons) {
+      btn.addEventListener("click", () => {
+        for (const other of buttons) other.setAttribute("aria-pressed", String(other === btn));
+        apply(btn.dataset.value);
       });
     }
   }
 
-  function applyColor() {
-    const theme = root.dataset.theme;
-    for (const dots of instances) dots.setColor(COLORS[colorName][theme]);
-    for (const swatch of $("color").querySelectorAll("button")) {
-      swatch.style.setProperty("--swatch", COLORS[swatch.dataset.value][theme]);
-    }
-    $("theme").textContent = theme === "dark" ? "Light" : "Dark";
-  }
+  bindSegment("speed", (value) => {
+    const s = Number(value);
+    for (const dots of instances) dots.setSpeed(s);
+  });
 
-  bindSegment("speed", (value) => instances.forEach((dots) => dots.setSpeed(Number(value))));
   bindSegment("mode", (value) => {
     transitionMode = value;
-    hero.setTransitionMode(value);
-    corner.setTransitionMode(value);
-  });
-  bindSegment("color", (value) => {
-    colorName = value;
-    applyColor();
+    for (const dots of [hero, corner]) {
+      dots.setTransitionMode(value);
+      // If user switches to Hard cut while a state is already queued, commit it immediately
+      const q = dots.getQueuedState();
+      if (value === "cut" && q) dots.setState(q, true);
+    }
   });
 
+  function syncThemeLabel() {
+    $("theme").textContent = root.dataset.theme === "dark" ? "Light" : "Dark";
+  }
   $("theme").addEventListener("click", () => {
     root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-    applyColor();
+    syncThemeLabel();
   });
-
-  $("size").addEventListener("input", (event) => {
-    hero.setSize(Number(event.target.value));
-    $("size-value").textContent = `${event.target.value} px`;
-  });
-  // Browsers may restore the slider position on reload
-  $("size").dispatchEvent(new Event("input"));
 
   function syncPauseLabel() {
     $("pause").textContent = paused ? "Play" : "Pause";
@@ -301,9 +546,14 @@
     syncPauseLabel();
   });
 
+  // Circular distance on [0, 1) so seam 0 matches cleanly even when phase wraps near 1.0
+  function circDist(a, b) {
+    const d = Math.abs(a - b);
+    return Math.min(d, 1 - d);
+  }
+
   let seamState = null;
   let seamEls = [];
-  // Last values written to the DOM, so unchanged frames write nothing
   let shownKey = null;
   let shownPhase = null;
 
@@ -325,12 +575,11 @@
       $("seams").replaceChildren(...seamEls);
     }
 
-    // Highlight the seam a queued change is waiting for, or collapsing from
     let target = -1;
     if (transition === "out") {
-      target = seams.findIndex((seam) => Math.abs(seam - phase) < 1e-6);
-    } else if (transition === "loop" && queued) {
-      const ahead = seams.findIndex((seam) => seam > phase);
+      target = seams.findIndex((seam) => circDist(seam, phase) < 0.02);
+    } else if (transition === "loop" && queued && transitionMode === "hub") {
+      const ahead = seams.findIndex((seam) => seam > phase + 1e-6);
       target = ahead === -1 ? 0 : ahead;
     }
 
@@ -339,34 +588,51 @@
       $("head").style.left = `${phase * 100}%`;
     }
 
-    const key = `${state} ${queued} ${transition} ${target}`;
+    const key = `${state}|${queued}|${transition}|${target}|${transitionMode}`;
     if (key === shownKey) return;
     shownKey = key;
 
+    $("status-text").textContent = STATUS_LABELS[state];
     seamEls.forEach((el, i) => el.classList.toggle("target", i === target));
-    for (const pill of $("pills").children) {
-      pill.classList.toggle("on", pill.dataset.phase === transition);
+
+    const readout = $("phase-readout");
+    const phaseText = $("phase-text");
+    if (transition === "out") {
+      readout.dataset.active = "true";
+      phaseText.textContent = "out → hub";
+    } else if (transition === "in") {
+      readout.dataset.active = "true";
+      phaseText.textContent = "hub → in";
+    } else if (queued && transitionMode === "hub") {
+      readout.dataset.active = "true";
+      phaseText.textContent = `seam → ${queued}`;
+    } else {
+      readout.dataset.active = "false";
+      phaseText.textContent = "loop";
     }
-    for (const buttons of [stateButtons, cards]) {
-      buttons.forEach((button, i) => {
-        button.classList.toggle("active", STATES[i] === state);
-        button.classList.toggle("queued", STATES[i] === queued);
-        button.setAttribute("aria-pressed", String(STATES[i] === state));
-      });
-    }
+
+    stateCards.forEach((card, i) => {
+      const s = STATES[i];
+      card.classList.toggle("active", s === state);
+      card.classList.toggle("queued", s === queued);
+      card.setAttribute("aria-pressed", String(s === state));
+    });
   }
 
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
-    if (!paused) for (const dots of instances) dots.step(dt);
+    if (!paused) {
+      for (const dots of instances) dots.step(dt);
+    }
     sync();
     requestAnimationFrame(frame);
   }
 
-  applyColor();
+  syncThemeLabel();
   syncPauseLabel();
+  sync();
   requestAnimationFrame(frame);
 </script>
 </body>
