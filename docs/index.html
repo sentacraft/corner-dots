@@ -146,6 +146,50 @@
     background: var(--surface-soft);
     position: relative;
   }
+  .macro-canvas {
+    position: relative;
+    width: 144px;
+    height: 144px;
+  }
+  .macro-canvas > * {
+    position: absolute;
+    inset: 0;
+  }
+  #orbits-svg {
+    width: 144px;
+    height: 144px;
+    overflow: visible;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+  }
+  #orbits-svg polyline {
+    fill: none;
+    stroke: var(--terra);
+    stroke-width: 0.45;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.38;
+  }
+  #orbits-toggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font: 500 11px/1.2 var(--mono);
+    color: var(--subtle);
+    border-color: transparent;
+    background: transparent;
+  }
+  #orbits-toggle:hover {
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  #orbits-toggle[aria-pressed="true"] {
+    color: var(--terra-text);
+    background: var(--terra-soft);
+    border-color: rgba(217, 119, 87, 0.32);
+  }
   .macro-tag {
     position: absolute;
     right: 10px;
@@ -412,7 +456,11 @@
     <div class="stage">
       <div class="macro-wrap">
         <div class="macro-box">
-          <div id="large"></div>
+          <button type="button" id="orbits-toggle" aria-pressed="false" title="Toggle mathematical orbit paths">Orbits</button>
+          <div class="macro-canvas">
+            <svg id="orbits-svg" viewBox="0 0 48 48" aria-hidden="true" style="opacity:0"></svg>
+            <div id="large"></div>
+          </div>
           <span class="macro-tag">144 px</span>
         </div>
       </div>
@@ -469,7 +517,7 @@
 </main>
 
 <script type="module">
-  import { CornerDots, STATE_CONFIGS } from "./corner-dots.js";
+  import { CornerDots, STATE_CONFIGS, sampleOrbits } from "./corner-dots.js";
 
   const STATES = ["default", "search", "write", "read", "code", "think"];
   const STATUS_LABELS = {
@@ -487,6 +535,7 @@
   const instances = [];
   let playbackSpeed = 1;
   let transitionMode = "hub";
+  let showOrbits = false;
   let paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function mount(container, options) {
@@ -578,6 +627,33 @@
   $("pause").addEventListener("click", () => {
     paused = !paused;
     syncPauseLabel();
+  });
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const orbitsSvg = $("orbits-svg");
+  let orbitState = null;
+  function renderOrbits(state, transition) {
+    if (!showOrbits || transition !== "loop") {
+      orbitsSvg.style.opacity = "0";
+      return;
+    }
+    if (state !== orbitState) {
+      orbitState = state;
+      const paths = sampleOrbits(state, 240);
+      orbitsSvg.replaceChildren(
+        ...paths.map((pts) => {
+          const poly = document.createElementNS(SVG_NS, "polyline");
+          poly.setAttribute("points", pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" "));
+          return poly;
+        })
+      );
+    }
+    orbitsSvg.style.opacity = "1";
+  }
+  $("orbits-toggle").addEventListener("click", () => {
+    showOrbits = !showOrbits;
+    $("orbits-toggle").setAttribute("aria-pressed", String(showOrbits));
+    renderOrbits(hero.getState(), hero.getTransitionPhase());
   });
 
   // Scrub hero & corner cleanly to any loop phase u in [0, 1) (auto-pauses so user can inspect frames)
@@ -688,10 +764,11 @@
       timelineEl.setAttribute("aria-valuenow", String(Math.round(phase * 100)));
     }
 
-    const key = `${state}|${queued}|${transition}|${target}|${transitionMode}`;
+    const key = `${state}|${queued}|${transition}|${target}|${transitionMode}|${showOrbits}`;
     if (key === shownKey) return;
     shownKey = key;
 
+    renderOrbits(state, transition);
     $("status-text").textContent = STATUS_LABELS[state];
     seamEls.forEach((el, i) => el.classList.toggle("target", i === target));
 
