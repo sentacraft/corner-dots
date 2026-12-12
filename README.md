@@ -100,7 +100,10 @@ dots.destroy();
 
 The dots use `currentColor` by default, so they follow the CSS `color` of the container.
 
-## API
+<details>
+<summary><strong>API reference</strong> (exports, types, options, and methods)</summary>
+
+### Exports
 
 | Export | Description |
 | ------ | ----------- |
@@ -146,6 +149,8 @@ The dots use `currentColor` by default, so they follow the CSS `color` of the co
 `setState(state, immediate?)`, `getState()`, `getQueuedState()`, `getPhase()`, `getTransitionPhase()`, `setTransitionMode(mode)`, `setSpeed(speed)`, `setSize(px)`, `setColor(color)`, `start()`, `stop()`, `step(dt)`, `destroy()`.
 
 `step(dt)` advances time by `dt` seconds and renders. Call it after `stop()` to drive the animation from your own clock or from tests. `start()` does nothing after `destroy()`.
+
+</details>
 
 ## Development
 
