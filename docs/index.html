@@ -436,13 +436,61 @@
   }
 
   @media (max-width: 640px) {
-    main { padding: 28px 16px 44px; }
-    .card { padding: 20px; gap: 20px; }
-    .stage { grid-template-columns: 1fr; }
-    .states { grid-template-columns: repeat(3, 1fr); }
-    .inspector { flex-direction: column; align-items: stretch; gap: 10px; }
-    .controls { flex-direction: column; align-items: stretch; gap: 12px; }
+    main { padding: 16px 14px 28px; }
+    header { margin-bottom: 14px; gap: 12px; }
+    .brand h1 { font-size: 24px; }
+    .brand p { margin-top: 4px; font-size: 12.5px; line-height: 1.4; }
+    .card { padding: 14px; gap: 12px; border-radius: 16px; }
+    .stage {
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      padding: 0;
+    }
+    .macro-box {
+      width: 132px;
+      height: 132px;
+      border-radius: 14px;
+    }
+    .macro-canvas {
+      transform: scale(0.72);
+      transform-origin: center;
+    }
+    #orbits-toggle {
+      top: 5px;
+      right: 5px;
+      padding: 2px 6px;
+      font-size: 10px;
+    }
+    .macro-tag { display: none; }
+    .chat {
+      padding: 12px;
+      gap: 9px;
+      border-radius: 12px;
+    }
+    .chat-prompt { height: 20px; width: 68%; border-radius: 7px; }
+    .chat-lines { gap: 6px; }
+    .chat-lines i { height: 6px; }
+    .chat-status { margin-top: 2px; gap: 8px; font-size: 13px; }
+    .inspector {
+      flex-direction: row;
+      align-items: center;
+      padding: 8px 12px;
+      gap: 10px;
+    }
+    .phase-readout { min-width: 74px; font-size: 11px; gap: 6px; }
+    .states { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .state-card { padding: 9px 4px 8px; gap: 5px; border-radius: 10px; }
+    .state-name { font-size: 11px; }
+    .controls {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding-top: 12px;
+    }
     .group { justify-content: space-between; }
+    .segment button { padding: 4px 9px; font-size: 12px; }
+    #pause { padding: 5px 12px; font-size: 12.5px; }
+    footer { margin-top: 14px; font-size: 11px; }
   }
 </style>
 </head>
