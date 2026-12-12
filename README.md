@@ -63,6 +63,19 @@ seam → out → hub → in → loop
 
 A change requested during `out` or `in` replaces the queued state without interrupting the transition. With `transitionMode: "cut"`, the state switches directly at the seam.
 
+### Background: Sprite Sheets & Analytical SVG
+
+Claude's built-in `WorkingMark` is rendered from pre-baked 48×48 WebP vertical sprite sheets stepped via CSS `translateY` — a pragmatic choice for a streaming chat UI, since `transform` animations run on the browser's compositor thread without competing with main-thread text rendering, and designers can author arbitrary shapes directly.
+
+`corner-dots` started as a study of that choreography: abstracting the six geometric dot states into continuous parametric equations so the motion can be inspected up close, slowed down, scrubbed frame by frame, and explored alongside its `seam → out → hub → in → loop` state machine. Rebuilding it as four SVG ellipses also makes it easy to embed as a single 7.9 KB, zero-asset module at any size or color.
+
+| | Original (WebP Sprite Sheets) | `corner-dots` (Analytical SVG) |
+| --- | --- | --- |
+| **Rendering thread** | Compositor / GPU (`transform`) — stays smooth during heavy streaming | JS main thread (`requestAnimationFrame`) |
+| **Time & resolution** | 30 fps, 48×48 raster | Continuous time (60/120 fps), vector scaling |
+| **Theming & packaging** | Pre-colored WebP sheets (~5–18 KB each) | CSS `currentColor`, single 7.9 KB module |
+| **Authoring scope** | Arbitrary designer art (including non-dot shapes) | Six geometric dot states expressed as math |
+
 ## Usage
 
 Build the module, then import it:
