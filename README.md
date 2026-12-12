@@ -1,12 +1,36 @@
+<div align="center">
+
 # corner-dots
 
-An independent, zero-dependency, pure-SVG reimplementation of the six-state loading animation from Claude Desktop, rebuilt from analytical parametric equations instead of 30 fps sprite sheets.
+**An independent, zero-dependency, pure-SVG reimplementation of Claude Desktop's six-state loading animation.**
 
-Each state is evaluated in continuous time inside a 48×48 SVG viewBox — scaling cleanly to any size and running at your display's native refresh rate (60/120 fps) — with the same `seam → out → hub → in → loop` state machine for seamless transitions.
+[![Live Playground](https://img.shields.io/badge/Live_Playground-Try_it_online-D97757?style=flat-square)](https://sentacraft.github.io/corner-dots/)
+[![Bundle Size](https://img.shields.io/badge/bundle-7.9_KB-3A3632?style=flat-square)](dist/corner-dots.js)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-3A3632?style=flat-square)](#usage)
+[![MIT License](https://img.shields.io/badge/license-MIT-3A3632?style=flat-square)](LICENSE)
 
-Live demo: https://sentacraft.github.io/corner-dots/
+<br />
 
+<a href="https://sentacraft.github.io/corner-dots/">
+  <img src="assets/states.gif" alt="Six animated states of corner-dots: default, search, write, read, code, think" width="840" />
+</a>
+
+</div>
+
+<br />
+
+Instead of 30 fps raster sprite sheets, each state is evaluated in continuous time from analytical parametric equations inside a 48×48 SVG viewBox — scaling cleanly to any size and running at your display's native refresh rate (60/120 fps) — with the same `seam → out → hub → in → loop` state machine for seamless transitions.
+
+> [!NOTE]
 > Independent reimplementation using original TypeScript math and SVG primitives; no assets from Anthropic are included. Not affiliated with or endorsed by Anthropic; Claude is a trademark of Anthropic, PBC.
+
+## Playground
+
+Try switching states live, toggling **Orbits**, scrubbing the timeline, and comparing **Seam + Hub** vs **Hard cut** at [sentacraft.github.io/corner-dots](https://sentacraft.github.io/corner-dots/):
+
+<a href="https://sentacraft.github.io/corner-dots/">
+  <img src="assets/playground.png" alt="Interactive corner-dots playground showing seam-synced state transitions" width="840" />
+</a>
 
 ## States
 
