@@ -2,7 +2,7 @@
 
 # corner-dots
 
-**An independent, zero-dependency, pure-SVG reimplementation of Claude Desktop's six-state loading animation.**
+**An independent, zero-dependency, pure-SVG reimplementation of Claude's six-state loading animation.**
 
 [![Live Playground](https://img.shields.io/badge/Live_Playground-Try_it_online-D97757?style=flat-square)](https://sentacraft.github.io/corner-dots/)
 [![Bundle Size](https://img.shields.io/badge/bundle-7.9_KB-3A3632?style=flat-square)](dist/corner-dots.js)
@@ -12,14 +12,14 @@
 <br />
 
 <a href="https://sentacraft.github.io/corner-dots/">
-  <img src="assets/states.gif" alt="Six animated states of corner-dots: default, search, write, read, code, think" width="840" />
+  <img src="assets/states.svg" alt="Six animated states of corner-dots: default, search, write, read, code, think" width="840" />
 </a>
 
 </div>
 
 <br />
 
-Instead of 30 fps raster sprite sheets, each state is evaluated in continuous time from analytical parametric equations inside a 48×48 SVG viewBox — scaling cleanly to any size and running at your display's native refresh rate (60/120 fps) — with the same `seam → out → hub → in → loop` state machine for seamless transitions.
+Instead of the original 30 fps raster sprite sheets (internally named `WorkingMark` in Claude's web and desktop clients), each state is evaluated in continuous time from analytical parametric equations inside a 48×48 SVG viewBox — scaling cleanly to any size and running at your display's native refresh rate (60/120 fps) — with the same `seam → out → hub → in → loop` state machine for seamless transitions.
 
 > [!NOTE]
 > Independent reimplementation using original TypeScript math and SVG primitives; no assets from Anthropic are included. Not affiliated with or endorsed by Anthropic; Claude is a trademark of Anthropic, PBC.
