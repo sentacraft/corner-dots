@@ -2,11 +2,9 @@
 
 # corner-dots
 
-**An independent, zero-dependency, pure-SVG reimplementation of Claude's six-state loading animation.**
+**Claude's six-state loading animation, rebuilt in pure SVG math.**
 
 [![Live Playground](https://img.shields.io/badge/Live_Playground-Try_it_online-D97757?style=flat-square)](https://sentacraft.github.io/corner-dots/)
-[![Bundle Size](https://img.shields.io/badge/bundle-7.9_KB-3A3632?style=flat-square)](dist/corner-dots.js)
-[![Zero Dependencies](https://img.shields.io/badge/dependencies-0-3A3632?style=flat-square)](#usage)
 [![MIT License](https://img.shields.io/badge/license-MIT-3A3632?style=flat-square)](LICENSE)
 
 <br />
@@ -19,7 +17,7 @@
 
 <br />
 
-Instead of the original 30 fps raster sprite sheets (internally named `WorkingMark` in Claude's web and desktop clients), each state is evaluated in continuous time from analytical parametric equations inside a 48×48 SVG viewBox — scaling cleanly to any size and running at your display's native refresh rate (60/120 fps) — with the same `seam → out → hub → in → loop` state machine for seamless transitions.
+Claude's built-in loader (`WorkingMark`) uses 30 fps raster sprite sheets. `corner-dots` is an interactive teardown that rebuilds all six states as continuous parametric equations inside a 48×48 SVG viewBox, along with the `seam → out → hub → in → loop` state machine that keeps transitions smooth at any size or refresh rate.
 
 > [!NOTE]
 > Independent reimplementation using original TypeScript math and SVG primitives; no assets from Anthropic are included. Not affiliated with or endorsed by Anthropic; Claude is a trademark of Anthropic, PBC.
@@ -62,6 +60,8 @@ seam → out → hub → in → loop
 5. The new loop starts.
 
 A change requested during `out` or `in` replaces the queued state without interrupting the transition. With `transitionMode: "cut"`, the state switches directly at the seam.
+
+**The transferable idea.** This pattern has nothing to do with Claude specifically. Any UI switching between pre-authored looping animations can avoid hard cuts without waiting for a full cycle: mark a few low-velocity seams per loop, collapse to one shared hub pose, and expand into the next state.
 
 ### Background: Sprite Sheets & Analytical SVG
 
@@ -156,4 +156,4 @@ npm test        # builds, then tests the output
 
 ## License
 
-[MIT License](LICENSE)
+[MIT License](LICENSE) · Made by [@sentacraft](https://github.com/sentacraft).
