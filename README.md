@@ -19,6 +19,8 @@
 
 Claude's built-in loader (`WorkingMark`) uses 30 fps raster sprite sheets. `corner-dots` is an interactive teardown that rebuilds all six states as continuous parametric equations inside a 48×48 SVG viewBox, along with the `seam → out → hub → in → loop` state machine that keeps transitions smooth at any size or refresh rate.
 
+[Watch the 5-minute breakdown on YouTube](https://youtu.be/3jxQOxLfrl4).
+
 > [!NOTE]
 > Independent reimplementation using original TypeScript math and SVG primitives; no assets from Anthropic are included. Not affiliated with or endorsed by Anthropic; Claude is a trademark of Anthropic, PBC.
 
